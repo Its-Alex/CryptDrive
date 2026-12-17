@@ -16,7 +16,9 @@ import '../core/drive_shortcuts.dart';
 import '../core/drop_folder_plan.dart';
 import '../core/perf_log.dart';
 import '../core/row_click.dart';
+import '../core/swipe_delete.dart';
 import '../core/vault_service.dart';
+import '../state/preferences.dart';
 import '../state/providers.dart';
 import '../state/transfers.dart';
 import 'entry_widgets.dart';
@@ -1263,6 +1265,8 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
     final directory = _directory;
     final listing = ref.watch(folderProvider(directory));
     final transfers = ref.watch(transfersProvider);
+    final swipeDelete =
+        ref.watch(swipeDeleteDirectionProvider).value ?? SwipeDeleteDirection.defaultFor(defaultTargetPlatform);
     return listing.when(
       loading: () => const SkeletonList(),
       error: (error, _) => ErrorView(error: error, onRetry: _refresh),
@@ -1300,8 +1304,8 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
                   key: ValueKey('dismiss:${entry.path}'),
                   // Touch selects with a long press, so a swipe would fight it; a mouse
                   // starts a selection on pointer down, which must not kill its own swipe.
-                  direction: _onPhone && _selecting ? DismissDirection.none : DismissDirection.endToStart,
-                  background: const _DeleteBackground(),
+                  direction: _onPhone && _selecting ? DismissDirection.none : swipeDelete.dismiss,
+                  background: _DeleteBackground(swipeDelete),
                   confirmDismiss: (_) => confirmDelete(context, entry),
                   onDismissed: (_) => _deleteOptimistically(entry),
                   child: _selectableRow(
@@ -1463,25 +1467,26 @@ class _Breadcrumbs extends StatelessWidget {
 }
 
 class _DeleteBackground extends StatelessWidget {
-  const _DeleteBackground();
+  const _DeleteBackground(this.direction);
+
+  final SwipeDeleteDirection direction;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final label = Text(
+      'Delete',
+      style: TextStyle(color: scheme.onErrorContainer, fontWeight: FontWeight.w600),
+    );
+    final icon = Icon(Icons.delete_outline, color: scheme.onErrorContainer);
+    final fromLeft = direction == SwipeDeleteDirection.right;
     return Container(
       color: scheme.errorContainer,
-      alignment: Alignment.centerRight,
+      alignment: fromLeft ? Alignment.centerLeft : Alignment.centerRight,
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Delete',
-            style: TextStyle(color: scheme.onErrorContainer, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(width: 8),
-          Icon(Icons.delete_outline, color: scheme.onErrorContainer),
-        ],
+        children: fromLeft ? [icon, const SizedBox(width: 8), label] : [label, const SizedBox(width: 8), icon],
       ),
     );
   }

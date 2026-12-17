@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/swipe_delete.dart';
 import '../core/vault_service.dart';
 import '../platform/browser_api.dart' as browser;
+import '../state/preferences.dart';
 import '../state/providers.dart';
 import 'config_transfer.dart';
 import 'google_auth_form.dart';
@@ -108,6 +110,7 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
             ]),
+          const _Section('File list', [SwipeDeleteDirectionTile()]),
           _Section('About', [
             ListTile(
               leading: const Icon(Icons.info_outline),
@@ -128,6 +131,36 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ]),
         ],
+      ),
+    );
+  }
+}
+
+class SwipeDeleteDirectionTile extends ConsumerWidget {
+  const SwipeDeleteDirectionTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final direction = ref.watch(swipeDeleteDirectionProvider).value;
+    return ListTile(
+      leading: const Icon(Icons.swipe),
+      title: const Text('Swipe to delete'),
+      subtitle: const Text('Direction to swipe a row to delete it.'),
+      trailing: SegmentedButton<SwipeDeleteDirection>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(
+            value: SwipeDeleteDirection.left,
+            label: Text('Left', key: Key('swipeDeleteLeft')),
+          ),
+          ButtonSegment(
+            value: SwipeDeleteDirection.right,
+            label: Text('Right', key: Key('swipeDeleteRight')),
+          ),
+        ],
+        selected: {?direction},
+        emptySelectionAllowed: direction == null,
+        onSelectionChanged: (choice) => ref.read(swipeDeleteDirectionProvider.notifier).choose(choice.single),
       ),
     );
   }
