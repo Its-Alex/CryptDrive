@@ -1,6 +1,6 @@
 # Static host for the CryptDrive web app: it only serves files, it never sees keys or file contents.
 # Build: docker build -f deploy/web/Dockerfile --build-context site=app/build/web deploy/web
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=site --chown=nginx:nginx . /usr/share/nginx/html
