@@ -11,7 +11,7 @@ on every platform, and without a sync client, FUSE mount or local mirror.
 - **Bring your own Google OAuth client.** See
   [docs/google-oauth-client.md](docs/google-oauth-client.md).
 - **No crypto, OAuth or Drive code of its own**: a thin Go wrapper links
-  [rclone v1.76.0](https://github.com/rclone/rclone/releases/tag/v1.76.0) as a
+  [rclone v1.76.1](https://github.com/rclone/rclone/releases/tag/v1.76.1) as a
   library, called from Flutter through Dart FFI; in browsers, the same Go
   code compiled to WebAssembly encrypts in the tab, zero-knowledge for the host.
 

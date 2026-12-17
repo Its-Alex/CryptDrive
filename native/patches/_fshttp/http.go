@@ -1,4 +1,4 @@
-// Copy of rclone v1.76.0 fs/fshttp/http.go, one hunk changed: no dial hook on js/wasm.
+// Copy of rclone v1.76.1 fs/fshttp/http.go, one hunk changed: no dial hook on js/wasm.
 // native/build.sh swaps it in with `go build -overlay` for the web target; re-sync on a rclone bump.
 //
 // Package fshttp contains the common http parts of the config, Transport and Client
