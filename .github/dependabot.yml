@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: "gomod"
+    directory: "/native"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "pub"
+    directories:
+      - "/app"
+      - "/app/packages/cryptdrive_native"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "gradle"
+    directory: "/app/android"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "docker"
+    directory: "/deploy/web"
+    schedule:
+      interval: "weekly"
