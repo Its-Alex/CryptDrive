@@ -426,8 +426,9 @@ class FileActions {
       }
       return;
     }
-    final target = await FilePicker.getDirectoryPath(dialogTitle: 'Save decrypted copies to');
-    if (target == null) return;
+    final targetUri = await FilePicker.pickDirectory(dialogTitle: 'Save decrypted copies to');
+    if (targetUri == null) return;
+    final target = targetUri.toFilePath();
     var saved = 0;
     await Future.wait(
       files.map((file) async {
