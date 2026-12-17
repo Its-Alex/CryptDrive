@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/swipe_delete.dart';
@@ -16,6 +17,13 @@ final _rcloneVersionProvider = FutureProvider.autoDispose<String>((ref) async {
   return (await environment.rclone.call('core/version'))['version'] as String;
 });
 
+final appVersionProvider = FutureProvider.autoDispose<String>(
+  (ref) async => describeAppVersion(await PackageInfo.fromPlatform()),
+);
+
+String describeAppVersion(PackageInfo info) =>
+    info.buildNumber.isEmpty ? info.version : '${info.version} (build ${info.buildNumber})';
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -24,6 +32,7 @@ class SettingsScreen extends ConsumerWidget {
     final environment = ref.watch(environmentProvider).requireValue;
     final status = ref.watch(setupStatusProvider).value;
     final rcloneVersion = ref.watch(_rcloneVersionProvider).value ?? '…';
+    final appVersion = ref.watch(appVersionProvider).value ?? '…';
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
@@ -113,8 +122,9 @@ class SettingsScreen extends ConsumerWidget {
           const _Section('File list', [SwipeDeleteDirectionTile()]),
           _Section('About', [
             ListTile(
+              key: const Key('appVersion'),
               leading: const Icon(Icons.info_outline),
-              title: const Text('CryptDrive'),
+              title: Text('CryptDrive $appVersion'),
               subtitle: Text('rclone $rcloneVersion · vault format: rclone crypt'),
             ),
             ListTile(
@@ -125,7 +135,7 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'CryptDrive',
-                applicationVersion: 'rclone $rcloneVersion',
+                applicationVersion: '$appVersion · rclone $rcloneVersion',
                 applicationLegalese: 'MIT License. Copyright (c) 2026 Alexandre Marre.',
               ),
             ),

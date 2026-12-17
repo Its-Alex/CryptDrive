@@ -404,6 +404,7 @@ void main() {
     await pumpUntilFound(tester, find.text('Files you open or upload show up here.'));
     await tester.tap(find.byKey(const Key('openSettings')));
     await pumpUntilFound(tester, find.textContaining('rclone v1.76.1'));
+    await pumpUntilFound(tester, find.textContaining(RegExp(r'^CryptDrive \d+\.\d+\.\d+')));
     final exported = await environment.vault.exportRcloneConf();
     expect(exported, contains('[vault]'));
 
