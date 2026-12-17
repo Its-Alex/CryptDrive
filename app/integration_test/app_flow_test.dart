@@ -208,7 +208,7 @@ void main() {
       await pressWithAlt(tester, LogicalKeyboardKey.arrowRight, PhysicalKeyboardKey.arrowRight);
       await pumpUntilFound(tester, find.byKey(const Key('entry:Photos/plans.txt')));
       await tester.tap(find.text('Vault'));
-      await pumpUntilFound(tester, find.byKey(const Key('entry:a.txt')));
+      await pumpUntilSingle(tester, find.byKey(const Key('entry:a.txt')));
 
       // Copy into the folder, undo it, redo it, then delete the copy.
       await tester.tap(find.byKey(const Key('entry:a.txt')));
@@ -231,7 +231,7 @@ void main() {
 
       // Cut and paste moves instead of copying; undo brings the file back.
       await tester.tap(find.text('Vault'));
-      await pumpUntilFound(tester, find.byKey(const Key('entry:b.txt')));
+      await pumpUntilSingle(tester, find.byKey(const Key('entry:b.txt')));
       await tester.tap(find.byKey(const Key('entry:b.txt')));
       await settleCheck(tester);
       await pressWithControl(tester, LogicalKeyboardKey.keyX, PhysicalKeyboardKey.keyX);
@@ -242,7 +242,7 @@ void main() {
       await pressWithControl(tester, LogicalKeyboardKey.keyZ, PhysicalKeyboardKey.keyZ);
       await pumpUntilGone(tester, find.byKey(const Key('entry:Photos/b.txt')));
       await tester.tap(find.text('Vault'));
-      await pumpUntilFound(tester, find.byKey(const Key('entry:b.txt')));
+      await pumpUntilSingle(tester, find.byKey(const Key('entry:b.txt')));
     }
     await tester.longPress(find.byKey(const Key('entry:a.txt')));
     await pumpUntilFound(tester, find.text('1 selected'));
@@ -274,7 +274,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter, physicalKey: PhysicalKeyboardKey.enter);
       await pumpUntilFound(tester, find.byKey(const Key('entry:Photos/plans.txt')));
       await tester.tap(find.text('Vault'));
-      await pumpUntilFound(tester, find.byKey(const Key('entry:a.txt')));
+      await pumpUntilSingle(tester, find.byKey(const Key('entry:a.txt')));
       // Shift-click picks the range from the clicked row, even with nothing selected yet.
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft, physicalKey: PhysicalKeyboardKey.shiftLeft);
       await tester.tap(find.byKey(const Key('entry:a.txt')));

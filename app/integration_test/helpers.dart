@@ -37,6 +37,21 @@ Future<void> pumpUntilFound(
   throw TestFailure('Timed out waiting for $finder');
 }
 
+/// For a row tapped right after navigating back: the folder switcher keeps the
+/// outgoing list for its 220 ms fade, so the same row can exist twice until then.
+Future<void> pumpUntilSingle(
+  WidgetTester tester,
+  Finder finder, {
+  Duration timeout = const Duration(seconds: 30),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (finder.evaluate().length == 1) return;
+  }
+  throw TestFailure('Timed out waiting for exactly one $finder');
+}
+
 Future<void> pumpUntilGone(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 30)}) async {
   final deadline = DateTime.now().add(timeout);
   while (DateTime.now().isBefore(deadline)) {
