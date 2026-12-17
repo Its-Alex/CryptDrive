@@ -63,6 +63,17 @@ how a slow start gets diagnosed on someone else's machine.
 cd app && flutter build linux --release --dart-define=CRYPTDRIVE_PERF_LOG=true
 ```
 
+## App icon
+
+The icon of every platform is generated from two masters in `tools/icon`:
+`rounded.png` (the tile on a transparent canvas) and `square.png` (the same
+artwork edge to edge, for Android's adaptive icon, iOS and the maskable web
+icons, which cut their own shape). After changing a master:
+
+```sh
+mise run icons   # needs ImageMagick 7
+```
+
 ## Packaging
 
 | Target | Command |

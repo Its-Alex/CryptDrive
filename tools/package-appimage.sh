@@ -25,7 +25,7 @@ Exec=cryptdrive
 Icon=cryptdrive
 Categories=Utility;Security;
 DESKTOP
-cp "$repo/app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" "$appdir/cryptdrive.png"
+cp "$repo/app/linux/cryptdrive.png" "$appdir/cryptdrive.png"
 cat >"$appdir/AppRun" <<'APPRUN'
 #!/bin/sh
 here="$(dirname "$(readlink -f "$0")")"

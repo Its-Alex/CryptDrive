@@ -60,3 +60,7 @@ run = "node native/wasm/smoke_test.mjs app/web/cryptdrive"
 [tasks.licenses]
 description = "Regenerate app/assets/licenses/go.txt from the Go modules"
 run = "tools/generate-licenses.sh"
+
+[tasks.icons]
+description = "Regenerate every platform's app icon from tools/icon (needs ImageMagick 7)"
+run = "tools/generate-icons.sh"
