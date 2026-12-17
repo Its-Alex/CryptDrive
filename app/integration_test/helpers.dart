@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,18 +61,26 @@ Future<void> pumpUntilGone(WidgetTester tester, Finder finder, {Duration timeout
   throw TestFailure('Timed out waiting for $finder to disappear');
 }
 
-/// A mouse click on a row selects it, a second click opens or enters it. Touch has
-/// no such model: a single tap already opens, so a second tap would hit whatever
-/// the list shows after navigating.
+/// Waits out the double-click window first: a click right after opening a folder
+/// is taken as the second click of a double click and ignored.
 Future<void> openEntry(WidgetTester tester, Finder finder) async {
-  await tester.tap(finder);
-  if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
-    await tester.pump();
-    return;
+  final clickable = DateTime.now().add(kDoubleTapTimeout);
+  while (DateTime.now().isBefore(clickable)) {
+    await tester.pump(const Duration(milliseconds: 50));
   }
-  await tester.pump(const Duration(milliseconds: 60));
   await tester.tap(finder);
   await tester.pump();
+}
+
+/// A click on a row's icon toggles it, so the selection is cleared first.
+Future<void> selectOnly(WidgetTester tester, String path) async {
+  final clear = find.byKey(const Key('clearSelection'));
+  if (clear.evaluate().isNotEmpty) {
+    await tester.tap(clear);
+    await pumpUntilGone(tester, find.byKey(const Key('selectionCount')));
+  }
+  await tester.tap(find.byKey(Key('select:$path')));
+  await settleCheck(tester);
 }
 
 /// Ctrl-click, which toggles a row without dropping the rest of the selection.

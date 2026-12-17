@@ -15,6 +15,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import '../core/drive_shortcuts.dart';
 import '../core/drop_folder_plan.dart';
 import '../core/perf_log.dart';
+import '../core/row_click.dart';
 import '../core/vault_service.dart';
 import '../state/providers.dart';
 import '../state/transfers.dart';
@@ -57,10 +58,7 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
   /// Row the arrow keys act on, which may sit inside the selection.
   String? _cursor;
 
-  /// Last row clicked with a mouse, to detect the second click of a double click
-  /// without a double-tap recognizer, which would delay every single click.
-  String? _lastTapPath;
-  DateTime _lastTapAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastOpenClickAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Set by the Select button, so selection can start without a long press.
   bool _selectionMode = false;
@@ -314,33 +312,28 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
     if (choice == 'folder') await _newFolder();
   }
 
-  /// Touch opens a row on tap and selects it on long press; a mouse selects a
-  /// row on click and opens it on double click, as Drive does.
   Future<void> _onTap(VaultEntry entry) async {
     _shortcutsFocus.requestFocus();
-    if (_onPhone) {
-      if (_selecting) return _toggleSelection(entry);
-      return _openEntry(entry);
-    }
     final keyboard = HardwareKeyboard.instance;
-    if (keyboard.isShiftPressed) {
-      _lastTapPath = null;
-      return _extendSelection(entry);
+    final action = rowClickAction(
+      touch: _onPhone,
+      selecting: _selecting,
+      shift: keyboard.isShiftPressed,
+      control: keyboard.isControlPressed || keyboard.isMetaPressed,
+    );
+    switch (action) {
+      case RowClickAction.extend:
+        return _extendSelection(entry);
+      case RowClickAction.toggle:
+        return _toggleSelection(entry);
+      case RowClickAction.open:
+        // The second click of a double click lands on the folder just entered.
+        final now = DateTime.now();
+        final secondClick = !_onPhone && now.difference(_lastOpenClickAt) < kDoubleTapTimeout;
+        _lastOpenClickAt = now;
+        if (secondClick) return;
+        return _openEntry(entry);
     }
-    if (keyboard.isControlPressed || keyboard.isMetaPressed) {
-      _lastTapPath = null;
-      return _toggleSelection(entry);
-    }
-    final now = DateTime.now();
-    final isDoubleClick = _lastTapPath == entry.path && now.difference(_lastTapAt) < kDoubleTapTimeout;
-    _lastTapPath = entry.path;
-    _lastTapAt = now;
-    if (isDoubleClick) {
-      _lastTapPath = null;
-      return _openEntry(entry);
-    }
-    if (_selection.length == 1 && _selection.containsKey(entry.path)) return;
-    _selectOnly(entry);
   }
 
   void _selectOnly(VaultEntry entry) {
@@ -357,6 +350,14 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
   Future<void> _openEntry(VaultEntry entry) async {
     if (entry.isDir) return _navigate(entry.path);
     await _actions.run(entry, EntryAction.open);
+  }
+
+  void _onIconTap(VaultEntry entry) {
+    if (!_onPhone && HardwareKeyboard.instance.isShiftPressed) {
+      _shortcutsFocus.requestFocus();
+      return _extendSelection(entry);
+    }
+    _toggleSelection(entry);
   }
 
   void _toggleSelection(VaultEntry entry) {
@@ -1135,7 +1136,7 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
               },
             ),
           ),
-          // A mouse starts a selection with a click; only touch needs this.
+          // A mouse starts a selection by clicking a row's icon; only touch needs this.
           if (_onPhone)
             IconButton(
               key: const Key('startSelecting'),
@@ -1312,7 +1313,7 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
                       transfer: transfers[entry.path],
                       onTap: () => _onTap(entry),
                       onMenu: () => _onMenu(entry),
-                      onIconTap: () => _toggleSelection(entry),
+                      onIconTap: () => _onIconTap(entry),
                       selected: _selecting ? _selection.containsKey(entry.path) : null,
                     ),
                   ),
@@ -1361,7 +1362,7 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
                   subtitleOverride: 'in ${parent.isEmpty ? 'Vault' : parent} · ${describeEntry(entry)}',
                   onTap: () => _onTap(entry),
                   onMenu: () => _onMenu(entry),
-                  onIconTap: () => _toggleSelection(entry),
+                  onIconTap: () => _onIconTap(entry),
                   selected: _selecting ? _selection.containsKey(entry.path) : null,
                   focused: _cursor == entry.path,
                 ),

@@ -49,8 +49,8 @@ void main() {
 
     // Real keystore: the config password went to flutter_secure_storage, the config is encrypted on disk.
     final environment = container.read(environmentProvider).requireValue;
-    // A mouse selects a row on click and opens it on double click; on a phone a tap
-    // opens, so the pointer-and-keyboard blocks below only run on a desktop.
+    // Modifier clicks and keys need a mouse and a keyboard, so the blocks using
+    // them below only run on a desktop.
     final desktop =
         defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.windows ||
@@ -120,8 +120,7 @@ void main() {
 
     if (desktop) {
       // The Drive keymap, end to end: dialogs, chord, settings, clipboard, undo.
-      await tester.tap(find.byKey(const Key('entry:a.txt')));
-      await settleCheck(tester);
+      await selectOnly(tester, 'a.txt');
       await pressWithAlt(tester, LogicalKeyboardKey.enter, PhysicalKeyboardKey.enter);
       await pumpUntilFound(tester, find.text('Properties'));
       await tester.tap(find.text('Close'));
@@ -145,8 +144,7 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('entry:a.txt')));
 
       // Type-ahead jumps the selection; Shift+Space toggles it; Home/End pick the ends.
-      await tester.tap(find.byKey(const Key('entry:a.txt')));
-      await settleCheck(tester);
+      await selectOnly(tester, 'a.txt');
       await pressKey(tester, LogicalKeyboardKey.keyB, PhysicalKeyboardKey.keyB);
       await settleCheck(tester);
       expect(
@@ -160,8 +158,7 @@ void main() {
       await pressKey(tester, LogicalKeyboardKey.home, PhysicalKeyboardKey.home);
       await pumpUntilFound(tester, find.text('1 selected'));
 
-      await tester.tap(find.byKey(const Key('entry:a.txt')));
-      await settleCheck(tester);
+      await selectOnly(tester, 'a.txt');
       // Copying items and paths: the platform channel is intercepted so the test
       // never reaches GTK's clipboard, which segfaults under a headless compositor
       // (no seat, so Gdk has no data device).
@@ -211,8 +208,7 @@ void main() {
       await pumpUntilSingle(tester, find.byKey(const Key('entry:a.txt')));
 
       // Copy into the folder, undo it, redo it, then delete the copy.
-      await tester.tap(find.byKey(const Key('entry:a.txt')));
-      await settleCheck(tester);
+      await selectOnly(tester, 'a.txt');
       await pressWithControl(tester, LogicalKeyboardKey.keyC, PhysicalKeyboardKey.keyC);
       await openEntry(tester, find.byKey(const Key('entry:Photos')));
       await pumpUntilFound(tester, find.byKey(const Key('entry:Photos/plans.txt')));
@@ -222,8 +218,7 @@ void main() {
       await pumpUntilGone(tester, find.byKey(const Key('entry:Photos/a.txt')));
       await pressWithControl(tester, LogicalKeyboardKey.keyY, PhysicalKeyboardKey.keyY);
       await pumpUntilFound(tester, find.byKey(const Key('entry:Photos/a.txt')));
-      await tester.tap(find.byKey(const Key('entry:Photos/a.txt')));
-      await settleCheck(tester);
+      await selectOnly(tester, 'Photos/a.txt');
       await tester.tap(find.byKey(const Key('deleteSelected')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirmButton')));
@@ -232,8 +227,7 @@ void main() {
       // Cut and paste moves instead of copying; undo brings the file back.
       await tester.tap(find.text('Vault'));
       await pumpUntilSingle(tester, find.byKey(const Key('entry:b.txt')));
-      await tester.tap(find.byKey(const Key('entry:b.txt')));
-      await settleCheck(tester);
+      await selectOnly(tester, 'b.txt');
       await pressWithControl(tester, LogicalKeyboardKey.keyX, PhysicalKeyboardKey.keyX);
       await openEntry(tester, find.byKey(const Key('entry:Photos')));
       await pumpUntilFound(tester, find.byKey(const Key('entry:Photos/plans.txt')));
@@ -252,11 +246,10 @@ void main() {
     await tester.tap(find.byKey(const Key('clearSelection')));
     await pumpUntilGone(tester, find.byKey(const Key('selectionCount')));
     if (desktop) {
-      // Drive keys: a click selects, arrows walk the selection, Shift+arrows extend it.
+      // A click on the icon selects, arrows walk the selection, Shift+arrows extend it.
       Finder selectedIcon(String path) =>
           find.descendant(of: find.byKey(Key('entry:$path')), matching: find.byKey(const ValueKey('selected')));
-      await tester.tap(find.byKey(const Key('entry:a.txt')));
-      await settleCheck(tester);
+      await selectOnly(tester, 'a.txt');
       expect(selectedIcon('a.txt'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown, physicalKey: PhysicalKeyboardKey.arrowDown);
       await settleCheck(tester);
@@ -269,8 +262,7 @@ void main() {
       await tester.tap(find.byKey(const Key('clearSelection')));
       await pumpUntilGone(tester, find.byKey(const Key('selectionCount')));
       // Enter opens the row the selection sits on.
-      await tester.tap(find.byKey(const Key('entry:Photos')));
-      await tester.pump();
+      await selectOnly(tester, 'Photos');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter, physicalKey: PhysicalKeyboardKey.enter);
       await pumpUntilFound(tester, find.byKey(const Key('entry:Photos/plans.txt')));
       await tester.tap(find.text('Vault'));
