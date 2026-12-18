@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../core/swipe_delete.dart';
+import '../core/swipe_actions.dart';
 import '../core/vault_service.dart';
 import '../platform/browser_api.dart' as browser;
 import '../state/preferences.dart';
 import '../state/providers.dart';
 import 'config_transfer.dart';
 import 'google_auth_form.dart';
+import 'swipe_action_ui.dart';
 import 'widgets.dart';
 
 final _rcloneVersionProvider = FutureProvider.autoDispose<String>((ref) async {
@@ -119,7 +120,7 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
             ]),
-          const _Section('File list', [SwipeDeleteDirectionTile()]),
+          const _Section('File list', [SwipeActionTile(side: SwipeSide.left), SwipeActionTile(side: SwipeSide.right)]),
           _Section('About', [
             ListTile(
               key: const Key('appVersion'),
@@ -146,31 +147,34 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-class SwipeDeleteDirectionTile extends ConsumerWidget {
-  const SwipeDeleteDirectionTile({super.key});
+enum SwipeSide { left, right }
+
+class SwipeActionTile extends ConsumerWidget {
+  const SwipeActionTile({super.key, required this.side});
+
+  final SwipeSide side;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final direction = ref.watch(swipeDeleteDirectionProvider).value;
+    final actions = ref.watch(swipeActionsProvider).value;
+    final current = switch (side) {
+      SwipeSide.left => actions?.left,
+      SwipeSide.right => actions?.right,
+    };
+    final choices = {...offeredSwipeActions, ?current};
     return ListTile(
-      leading: const Icon(Icons.swipe),
-      title: const Text('Swipe to delete'),
-      subtitle: const Text('Direction to swipe a row to delete it.'),
-      trailing: SegmentedButton<SwipeDeleteDirection>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(
-            value: SwipeDeleteDirection.left,
-            label: Text('Left', key: Key('swipeDeleteLeft')),
-          ),
-          ButtonSegment(
-            value: SwipeDeleteDirection.right,
-            label: Text('Right', key: Key('swipeDeleteRight')),
-          ),
-        ],
-        selected: {?direction},
-        emptySelectionAllowed: direction == null,
-        onSelectionChanged: (choice) => ref.read(swipeDeleteDirectionProvider.notifier).choose(choice.single),
+      leading: Icon(side == SwipeSide.left ? Icons.swipe_left : Icons.swipe_right),
+      title: Text(side == SwipeSide.left ? 'Swipe left action' : 'Swipe right action'),
+      trailing: DropdownButton<SwipeAction>(
+        key: Key(side == SwipeSide.left ? 'swipeLeftAction' : 'swipeRightAction'),
+        value: current,
+        underline: const SizedBox.shrink(),
+        items: [for (final action in choices) DropdownMenuItem(value: action, child: Text(action.label))],
+        onChanged: actions == null
+            ? null
+            : (action) => ref
+                  .read(swipeActionsProvider.notifier)
+                  .choose(left: side == SwipeSide.left ? action : null, right: side == SwipeSide.right ? action : null),
       ),
     );
   }

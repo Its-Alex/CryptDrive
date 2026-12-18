@@ -16,13 +16,14 @@ import '../core/drive_shortcuts.dart';
 import '../core/drop_folder_plan.dart';
 import '../core/perf_log.dart';
 import '../core/row_click.dart';
-import '../core/swipe_delete.dart';
+import '../core/swipe_actions.dart';
 import '../core/vault_service.dart';
 import '../state/preferences.dart';
 import '../state/providers.dart';
 import '../state/transfers.dart';
 import 'entry_widgets.dart';
 import 'file_actions.dart';
+import 'swipe_action_ui.dart';
 import 'widgets.dart';
 
 class FilesTab extends ConsumerStatefulWidget {
@@ -1021,6 +1022,23 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
     await _actions.run(entry, action);
   }
 
+  /// The app's text runs left to right, so start-to-end is a swipe to the right.
+  DismissDirection _swipeDirection(SwipeAction left, SwipeAction right) =>
+      switch ((left != SwipeAction.none, right != SwipeAction.none)) {
+        (true, true) => DismissDirection.horizontal,
+        (true, false) => DismissDirection.endToStart,
+        (false, true) => DismissDirection.startToEnd,
+        (false, false) => DismissDirection.none,
+      };
+
+  /// Only a confirmed delete lets the row slide away; any other action runs while the row snaps back.
+  Future<bool> _onSwipe(VaultEntry entry, SwipeAction action) async {
+    if (action == SwipeAction.delete) return confirmDelete(context, entry);
+    final entryAction = action.entryAction;
+    if (entryAction != null) unawaited(_actions.run(entry, entryAction));
+    return false;
+  }
+
   Future<void> _deleteOptimistically(VaultEntry entry) async {
     setState(() => _hidden.add(entry.path));
     final deleted = await _actions.delete(entry);
@@ -1265,8 +1283,7 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
     final directory = _directory;
     final listing = ref.watch(folderProvider(directory));
     final transfers = ref.watch(transfersProvider);
-    final swipeDelete =
-        ref.watch(swipeDeleteDirectionProvider).value ?? SwipeDeleteDirection.defaultFor(defaultTargetPlatform);
+    final swipe = ref.watch(swipeActionsProvider).value ?? SwipeActions.defaultFor(defaultTargetPlatform);
     return listing.when(
       loading: () => const SkeletonList(),
       error: (error, _) => ErrorView(error: error, onRetry: _refresh),
@@ -1300,13 +1317,21 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
                   );
                 }
                 final entry = visible[index - pendingUploads.length];
+                final swipeLeft = swipe.left.appliesTo(entry) ? swipe.left : SwipeAction.none;
+                final swipeRight = swipe.right.appliesTo(entry) ? swipe.right : SwipeAction.none;
+                final rightBackground = SwipeActionBackground(action: swipeRight, fromLeft: true);
+                final leftBackground = SwipeActionBackground(action: swipeLeft, fromLeft: false);
                 return Dismissible(
                   key: ValueKey('dismiss:${entry.path}'),
                   // Touch selects with a long press, so a swipe would fight it; a mouse
                   // starts a selection on pointer down, which must not kill its own swipe.
-                  direction: _onPhone && _selecting ? DismissDirection.none : swipeDelete.dismiss,
-                  background: _DeleteBackground(swipeDelete),
-                  confirmDismiss: (_) => confirmDelete(context, entry),
+                  direction: _onPhone && _selecting ? DismissDirection.none : _swipeDirection(swipeLeft, swipeRight),
+                  background: swipeRight != SwipeAction.none ? rightBackground : leftBackground,
+                  secondaryBackground: swipeRight != SwipeAction.none && swipeLeft != SwipeAction.none
+                      ? leftBackground
+                      : null,
+                  confirmDismiss: (direction) =>
+                      _onSwipe(entry, direction == DismissDirection.startToEnd ? swipeRight : swipeLeft),
                   onDismissed: (_) => _deleteOptimistically(entry),
                   child: _selectableRow(
                     entry,
@@ -1461,32 +1486,6 @@ class _Breadcrumbs extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DeleteBackground extends StatelessWidget {
-  const _DeleteBackground(this.direction);
-
-  final SwipeDeleteDirection direction;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final label = Text(
-      'Delete',
-      style: TextStyle(color: scheme.onErrorContainer, fontWeight: FontWeight.w600),
-    );
-    final icon = Icon(Icons.delete_outline, color: scheme.onErrorContainer);
-    final fromLeft = direction == SwipeDeleteDirection.right;
-    return Container(
-      color: scheme.errorContainer,
-      alignment: fromLeft ? Alignment.centerLeft : Alignment.centerRight,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: fromLeft ? [icon, const SizedBox(width: 8), label] : [label, const SizedBox(width: 8), icon],
       ),
     );
   }
