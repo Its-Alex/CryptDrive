@@ -64,9 +64,17 @@ void main() {
     await pumpUntilFound(tester, find.byKey(const Key('vaultPasswordField')));
 
     final vaultFolder = p.join(runDir.path, 'fake-google-drive', 'CryptDrive');
-    await tester.enterText(find.byKey(const Key('vaultFolderField')), vaultFolder);
-    await tester.enterText(find.byKey(const Key('vaultPasswordField')), 'correct horse battery staple');
-    await tester.enterText(find.byKey(const Key('vaultPasswordConfirmationField')), 'correct horse battery staple');
+    await setText(tester, find.byKey(const Key('vaultFolderField')), vaultFolder);
+    await setText(tester, find.byKey(const Key('vaultPasswordField')), 'correct horse battery staple');
+    await setText(tester, find.byKey(const Key('vaultPasswordConfirmationField')), 'correct horse battery staple');
+    await tester.pumpAndSettle();
+    for (final (key, text) in [
+      ('vaultFolderField', vaultFolder),
+      ('vaultPasswordField', 'correct horse battery staple'),
+      ('vaultPasswordConfirmationField', 'correct horse battery staple'),
+    ]) {
+      expect(tester.widget<TextField>(find.byKey(Key(key))).controller!.text, text, reason: '$key lost its text');
+    }
     await tapVisible(tester, find.byKey(const Key('vaultSubmit')));
     // Creating the vault writes the rclone config and lists it once; on a freshly
     // booted emulator that outlasts the default wait.

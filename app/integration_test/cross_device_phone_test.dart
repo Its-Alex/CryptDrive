@@ -41,9 +41,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('useLocalFolder')));
     await pumpUntilFound(tester, find.byKey(const Key('vaultPasswordField')));
-    await tester.enterText(find.byKey(const Key('vaultFolderField')), p.join(crossDevice.path, 'drive', 'CryptDrive'));
-    await tester.enterText(find.byKey(const Key('vaultPasswordField')), 'cross device password');
-    await tester.enterText(find.byKey(const Key('vaultPasswordConfirmationField')), 'cross device password');
+    await setText(tester, find.byKey(const Key('vaultFolderField')), p.join(crossDevice.path, 'drive', 'CryptDrive'));
+    await setText(tester, find.byKey(const Key('vaultPasswordField')), 'cross device password');
+    await setText(tester, find.byKey(const Key('vaultPasswordConfirmationField')), 'cross device password');
     await tapVisible(tester, find.byKey(const Key('vaultSubmit')));
     await pumpUntilFound(tester, find.text('This folder is empty.'));
 

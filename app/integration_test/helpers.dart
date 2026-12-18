@@ -3,6 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Fills a field without focusing it. `tester.enterText` focuses the field, which opens the
+/// device's real keyboard in an integration test (and a browser's real input on the web): one that
+/// connects late sends back its own editing state and wipes what was entered.
+Future<void> setText(WidgetTester tester, Finder field, String text) async {
+  tester.widget<TextField>(field).controller!.text = text;
+  await tester.pump();
+}
+
 /// Closes the on-screen keyboard first: on phones it shrinks the viewport over the target.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   FocusManager.instance.primaryFocus?.unfocus();

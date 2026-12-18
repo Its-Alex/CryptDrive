@@ -133,9 +133,3 @@ void main() {
     await environment.browser!.forget();
   });
 }
-
-/// tester.enterText goes through a fake text input that the browser's real one bypasses.
-Future<void> setText(WidgetTester tester, Finder field, String text) async {
-  tester.widget<TextField>(field).controller!.text = text;
-  await tester.pump();
-}
