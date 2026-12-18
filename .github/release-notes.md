@@ -4,7 +4,7 @@ Pre-release: everything except live Google sign-in is tested (see [docs/manual-v
 |------|----------|-------|
 | `CryptDrive-x86_64.AppImage` | Linux x86_64 | Needs a Secret Service (GNOME Keyring, KWallet…) |
 | `CryptDrive-linux-x86_64.tar.gz` | Linux x86_64, unpacked | Same app without AppImage: extract and run `CryptDrive/cryptdrive` |
-| `CryptDrive-android.apk` | Android 7+, every phone and emulator (arm64, arm, x86_64) | Allow installs from your browser or file manager when Android asks |
+| `CryptDrive-android.apk` | Android 7+, every phone and emulator (arm64, arm, x86_64) | Allow installs from your browser or file manager when Android asks. Every release since v0.2.10 is signed with the same key, so it updates the installed app; coming from v0.2.9 or older, uninstall that version once first |
 | `CryptDrive-windows-x64-setup.exe` | Windows x64 | Experimental. Unsigned: on the SmartScreen warning, click *More info* → *Run anyway*. Installs for the current user, no admin needed |
 | `CryptDrive-windows-x64.zip` | Windows x64, portable | Experimental. Extract and run `cryptdrive.exe` |
 | `CryptDrive-macos.dmg` | macOS | Experimental, unsigned, untested |
