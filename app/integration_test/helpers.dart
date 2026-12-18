@@ -24,6 +24,14 @@ Future<void> chooseMenuAction(WidgetTester tester, String entryPath, String acti
   await tester.pumpAndSettle();
 }
 
+/// What the screen shows when a wait times out, since CI keeps only the test's own log.
+String _screenText() {
+  final texts = find.byType(Text).evaluate().map((element) => (element.widget as Text).data).nonNulls;
+  final busy =
+      find.byType(CircularProgressIndicator).evaluate().length + find.byType(LinearProgressIndicator).evaluate().length;
+  return 'On screen: ${texts.join(' | ')}\nProgress indicators: $busy';
+}
+
 Future<void> pumpUntilFound(
   WidgetTester tester,
   Finder finder, {
@@ -34,7 +42,7 @@ Future<void> pumpUntilFound(
     await tester.pump(const Duration(milliseconds: 100));
     if (finder.evaluate().isNotEmpty) return;
   }
-  throw TestFailure('Timed out waiting for $finder');
+  throw TestFailure('Timed out waiting for $finder\n${_screenText()}');
 }
 
 /// For a row tapped right after navigating back: the folder switcher keeps the
@@ -49,7 +57,7 @@ Future<void> pumpUntilSingle(
     await tester.pump(const Duration(milliseconds: 100));
     if (finder.evaluate().length == 1) return;
   }
-  throw TestFailure('Timed out waiting for exactly one $finder');
+  throw TestFailure('Timed out waiting for exactly one $finder\n${_screenText()}');
 }
 
 Future<void> pumpUntilGone(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 30)}) async {
@@ -58,7 +66,7 @@ Future<void> pumpUntilGone(WidgetTester tester, Finder finder, {Duration timeout
     await tester.pump(const Duration(milliseconds: 100));
     if (finder.evaluate().isEmpty) return;
   }
-  throw TestFailure('Timed out waiting for $finder to disappear');
+  throw TestFailure('Timed out waiting for $finder to disappear\n${_screenText()}');
 }
 
 /// Waits out the double-click window first: a click right after opening a folder
