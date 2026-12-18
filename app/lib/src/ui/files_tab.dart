@@ -1197,7 +1197,7 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
             ),
             IconButton(tooltip: 'Select all', icon: const Icon(Icons.select_all), onPressed: _selectAll),
             // Phones save through the share sheet; there is no folder to pick there.
-            if (filesOnly && hasSelection && !_onPhone)
+            if ((filesOnly || canDownloadFolders) && hasSelection && !_onPhone)
               IconButton(
                 key: const Key('saveSelected'),
                 tooltip: kIsWeb ? 'Download' : 'Save decrypted copies',

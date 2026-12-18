@@ -20,7 +20,7 @@ import '../state/transfers.dart';
 import 'entry_widgets.dart';
 import 'widgets.dart';
 
-enum EntryAction { open, preview, share, saveCopy, rename, move, delete }
+enum EntryAction { open, preview, share, saveCopy, downloadFolder, rename, move, delete }
 
 bool get canShareFiles =>
     !kIsWeb &&
@@ -30,6 +30,20 @@ bool get canShareFiles =>
       TargetPlatform.macOS,
       TargetPlatform.windows,
     }.contains(defaultTargetPlatform);
+
+/// The browser can neither pick a folder nor stream a file to disk, so a whole
+/// folder would have to fit in the tab's memory. iOS is untested (tier 3).
+bool get canDownloadFolders =>
+    !kIsWeb &&
+    const {
+      TargetPlatform.android,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }.contains(defaultTargetPlatform);
+
+/// Android hands out content:// folders rclone can't write into: a folder is saved as one zip there.
+bool get downloadsFoldersAsZip => defaultTargetPlatform == TargetPlatform.android;
 
 bool canPreview(VaultEntry entry) {
   final mime = entry.mimeType ?? '';
@@ -66,6 +80,12 @@ Future<EntryAction?> showEntryActions(BuildContext context, VaultEntry entry, Va
             if (canShareFiles) item(EntryAction.share, Icons.share_outlined, 'Share'),
             item(EntryAction.saveCopy, Icons.download_outlined, 'Save decrypted copy…'),
           ],
+          if (entry.isDir && canDownloadFolders)
+            item(
+              EntryAction.downloadFolder,
+              Icons.download_outlined,
+              downloadsFoldersAsZip ? 'Download as zip…' : 'Download decrypted folder…',
+            ),
           item(EntryAction.rename, Icons.drive_file_rename_outline, 'Rename'),
           item(EntryAction.move, Icons.drive_file_move_outline, 'Move'),
           item(EntryAction.delete, Icons.delete_outline, 'Delete', destructive: true),
@@ -334,6 +354,9 @@ class FileActions {
         final saved = await FilePicker.saveFile(fileName: entry.name, bytes: await file.readAsBytes());
         if (saved != null && context.mounted) showMessage(context, 'Saved a decrypted copy of ${entry.name}');
         return false;
+      case EntryAction.downloadFolder:
+        await downloadFolder(entry);
+        return false;
       case EntryAction.rename:
         final name = await askText(
           context,
@@ -418,10 +441,73 @@ class FileActions {
     return deleted;
   }
 
-  /// Decrypts files into a folder the user picks (desktop) or as browser downloads (web).
-  Future<void> saveCopies(List<VaultEntry> files) async {
+  /// Decrypts a folder with everything in it: into a folder the user picks
+  /// (desktop), or as one zip saved wherever the user picks (Android).
+  Future<void> downloadFolder(VaultEntry folder) async {
+    if (downloadsFoldersAsZip) return _saveFolderAsZip(folder);
+    final targetUri = await FilePicker.pickDirectory(dialogTitle: 'Save decrypted ${folder.name} to');
+    if (targetUri == null) return;
+    _transfers.start(TransferKind.decrypt, folder.path);
+    try {
+      final size = await _vault.folderSize(folder.path);
+      final saved = await _decryptFolderInto(folder, Directory(targetUri.toFilePath()), size.bytes);
+      if (context.mounted) {
+        showMessage(context, 'Saved ${size.files} decrypted ${size.files == 1 ? 'file' : 'files'} to ${saved.path}');
+      }
+    } catch (error) {
+      if (context.mounted) showMessage(context, '${folder.name}: ${describeError(error)}');
+    } finally {
+      _transfers.finish(folder.path);
+    }
+  }
+
+  Future<Directory> _decryptFolderInto(VaultEntry folder, Directory target, int totalBytes) => _vault.downloadFolder(
+    folder,
+    target,
+    totalBytes: totalBytes,
+    onProgress: (progress) => _transfers.progress(folder.path, progress.fraction),
+  );
+
+  /// The zip is built only once the user has picked where it goes: the picker
+  /// listens to the stream after that, so cancelling it costs nothing.
+  Future<void> _saveFolderAsZip(VaultEntry folder) async {
+    File? archive;
+    Stream<Uint8List> zipBytes() async* {
+      _transfers.start(TransferKind.decrypt, folder.path);
+      try {
+        final size = await _vault.folderSize(folder.path);
+        final built = archive = await _vault.zipFolderToTemp(
+          folder,
+          totalBytes: size.bytes,
+          onProgress: (progress) => _transfers.progress(folder.path, progress.fraction),
+        );
+        _transfers.progress(folder.path, 1);
+        yield* built.openRead().map(Uint8List.fromList);
+      } finally {
+        _transfers.finish(folder.path);
+      }
+    }
+
+    try {
+      final saved = await FilePicker.saveFileFromStream(
+        fileName: '${folder.name}.zip',
+        data: zipBytes(),
+        mimeType: 'application/zip',
+      );
+      if (saved != null && context.mounted) showMessage(context, 'Saved ${folder.name}.zip');
+    } catch (error) {
+      if (context.mounted) showMessage(context, '${folder.name}: ${describeError(error)}');
+    } finally {
+      final temp = archive?.parent;
+      if (temp != null && await temp.exists()) await temp.delete(recursive: true);
+    }
+  }
+
+  /// Decrypts files and folders into a folder the user picks (desktop), or
+  /// files as browser downloads (web).
+  Future<void> saveCopies(List<VaultEntry> entries) async {
     if (kIsWeb) {
-      for (final file in files) {
+      for (final file in entries.where((entry) => !entry.isDir)) {
         await _deliverInBrowser(file, openInNewTab: false);
       }
       return;
@@ -431,14 +517,18 @@ class FileActions {
     final target = targetUri.toFilePath();
     var saved = 0;
     await Future.wait(
-      files.map((file) async {
+      entries.map((file) async {
         _transfers.start(TransferKind.decrypt, file.path);
         try {
-          await _vault.decryptInto(
-            file,
-            Directory(target),
-            onProgress: (progress) => _transfers.progress(file.path, progress.fraction),
-          );
+          if (file.isDir) {
+            await _decryptFolderInto(file, Directory(target), (await _vault.folderSize(file.path)).bytes);
+          } else {
+            await _vault.decryptInto(
+              file,
+              Directory(target),
+              onProgress: (progress) => _transfers.progress(file.path, progress.fraction),
+            );
+          }
           saved++;
         } catch (error) {
           if (context.mounted) showMessage(context, '${file.name}: ${describeError(error)}');

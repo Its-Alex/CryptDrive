@@ -394,6 +394,46 @@ class VaultService {
     return File(p.join(directory.path, entry.name));
   }
 
+  /// Number of files and total bytes under the vault folder [path], recursively.
+  Future<({int files, int bytes})> folderSize(String path) async {
+    final reply = await rclone.call('operations/size', {'fs': '${await _vault()}$path'});
+    return (files: (reply['count'] as num).toInt(), bytes: (reply['bytes'] as num).toInt());
+  }
+
+  /// Decrypts [folder] with everything in it into `<directory>/<folder name>`
+  /// (native). A folder already there is merged, same-name files overwritten.
+  Future<Directory> downloadFolder(
+    VaultEntry folder,
+    Directory directory, {
+    int? totalBytes,
+    void Function(JobProgress)? onProgress,
+  }) async {
+    final target = Directory(p.join(directory.path, folder.name));
+    // sync/copy, never sync/sync: that would delete what the target holds and the vault doesn't.
+    await rclone.runJob(
+      'sync/copy',
+      {'srcFs': '${await _vault()}${folder.path}', 'dstFs': target.path, 'createEmptySrcDirs': true},
+      onProgress: onProgress,
+      totalBytes: totalBytes,
+    );
+    return target;
+  }
+
+  /// Decrypts [folder] into `<name>.zip` under [openedFilesDir], every entry
+  /// stored under the folder's name; for platforms that can only save single files.
+  Future<File> zipFolderToTemp(VaultEntry folder, {int? totalBytes, void Function(JobProgress)? onProgress}) async {
+    final targetDir = Directory(p.join(openedFilesDir!.path, _randomId()));
+    await targetDir.create(recursive: true);
+    final archive = File(p.join(targetDir.path, '${folder.name}.zip'));
+    await rclone.runJob(
+      'cryptdrive/zipfolder',
+      {'fs': '${await _vault()}${folder.path}', 'dstPath': archive.path, 'prefix': folder.name},
+      onProgress: onProgress,
+      totalBytes: totalBytes,
+    );
+    return archive;
+  }
+
   /// The first bytes of [entry] (at most [previewMaxBytes]), decrypted in memory.
   Future<Uint8List> readHead(VaultEntry entry, {int maxBytes = previewMaxBytes}) async {
     final count = min(maxBytes, previewMaxBytes);

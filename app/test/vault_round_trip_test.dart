@@ -107,6 +107,58 @@ void main() {
     expect((await vault.list('')).map((e) => e.name), ['Photos']);
   });
 
+  test('a folder downloads decrypted, as a tree or as one zip', () async {
+    final staging = Directory(p.join(workDir.path, 'staging-tree'));
+    final deep = File(p.join(staging.path, 'deep.bin'));
+    await deep.create(recursive: true);
+    final deepBytes = List<int>.generate(2 * 1024 * 1024, (i) => (i * 7) % 256);
+    await deep.writeAsBytes(deepBytes);
+    final note = File(p.join(staging.path, 'note.txt'))..writeAsStringSync('trip note');
+    await vault.createFolder('Trip/Day 1');
+    await vault.createFolder('Trip/Empty');
+    await vault.upload(deep, 'Trip/Day 1');
+    await vault.upload(note, 'Trip');
+    final trip = (await vault.list('')).firstWhere((e) => e.name == 'Trip');
+
+    final size = await vault.folderSize('Trip');
+    expect(size, (files: 2, bytes: deepBytes.length + 9));
+
+    final target = Directory(p.join(workDir.path, 'downloads'))..createSync();
+    File(p.join(target.path, 'Trip', 'kept.txt'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('already here');
+    final progress = <JobProgress>[];
+    final saved = await vault.downloadFolder(trip, target, totalBytes: size.bytes, onProgress: progress.add);
+    expect(saved.path, p.join(target.path, 'Trip'));
+    expect(File(p.join(saved.path, 'Day 1', 'deep.bin')).readAsBytesSync(), deepBytes);
+    expect(File(p.join(saved.path, 'note.txt')).readAsStringSync(), 'trip note');
+    expect(Directory(p.join(saved.path, 'Empty')).existsSync(), isTrue);
+    expect(File(p.join(saved.path, 'kept.txt')).readAsStringSync(), 'already here');
+    for (final step in progress) {
+      expect(step.fraction, lessThanOrEqualTo(1));
+    }
+
+    final archive = await vault.zipFolderToTemp(trip, totalBytes: size.bytes);
+    expect(archive.path, startsWith(vault.openedFilesDir!.path));
+    expect(p.basename(archive.path), 'Trip.zip');
+    final listing = await Process.run('unzip', ['-Z1', archive.path]);
+    expect(listing.exitCode, 0, reason: '${listing.stderr}');
+    expect((listing.stdout as String).trim().split('\n').toSet(), {
+      'Trip/',
+      'Trip/Day 1/',
+      'Trip/Day 1/deep.bin',
+      'Trip/Empty/',
+      'Trip/note.txt',
+    });
+    final extracted = Directory(p.join(workDir.path, 'unzipped'))..createSync();
+    final unzip = await Process.run('unzip', ['-q', archive.path, '-d', extracted.path]);
+    expect(unzip.exitCode, 0, reason: '${unzip.stderr}');
+    expect(File(p.join(extracted.path, 'Trip', 'Day 1', 'deep.bin')).readAsBytesSync(), deepBytes);
+
+    await vault.delete(trip);
+    await vault.wipeOpenedFiles();
+  });
+
   test('exported rclone.conf is plain, standard and re-importable', () async {
     final conf = await vault.exportRcloneConf();
     expect(conf, contains('[vault]'));

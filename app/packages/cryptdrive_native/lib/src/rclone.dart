@@ -79,14 +79,17 @@ class Rclone {
   /// Runs a long rc [method] and reports transfer progress.
   ///
   /// The call returns the moment rclone finishes; [onProgress] polls
-  /// `core/stats` for the call's stats group meanwhile.
+  /// `core/stats` for the call's stats group meanwhile. A job moving many files
+  /// passes their [totalBytes], so progress covers the whole job instead of the
+  /// files in flight.
   Future<Map<String, dynamic>> runJob(
     String method,
     Map<String, dynamic> params, {
     void Function(JobProgress progress)? onProgress,
+    int? totalBytes,
   }) {
     final group = 'cryptdrive/${_nextStatsGroup++}';
-    return _reportProgress(call(method, {...params, '_group': group}), group, onProgress);
+    return _reportProgress(call(method, {...params, '_group': group}), group, onProgress, totalBytes: totalBytes);
   }
 
   /// Browser: encrypts and writes [data] to [remote] inside [fs] (e.g. "vault:").
@@ -109,14 +112,24 @@ class Rclone {
     }
   }
 
-  Future<T> _reportProgress<T>(Future<T> result, String group, void Function(JobProgress)? onProgress) async {
+  Future<T> _reportProgress<T>(
+    Future<T> result,
+    String group,
+    void Function(JobProgress)? onProgress, {
+    int? totalBytes,
+  }) async {
     if (onProgress == null) return result;
     var finished = false;
     result.whenComplete(() => finished = true).ignore();
     while (!finished) {
       await Future.any([result, Future<void>.delayed(const Duration(milliseconds: 200))]).catchError((_) => null);
       if (finished) break;
-      onProgress(_progressFrom(await call('core/stats', {'group': group})));
+      final stats = await call('core/stats', {'group': group});
+      onProgress(
+        totalBytes == null
+            ? _progressFrom(stats)
+            : JobProgress(bytes: (stats['bytes'] as num?)?.toInt() ?? 0, totalBytes: totalBytes),
+      );
     }
     return result;
   }
