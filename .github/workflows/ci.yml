@@ -123,11 +123,48 @@ jobs:
           echo 'org.gradle.mirror.maven.settings=true' >> "$gradle_home/gradle.properties"
       - name: Build libcryptdrive.so for every ABI
         run: mise run native:android
+      - name: Release signing key
+        # Secrets are absent on fork pull requests: those builds fall back to the debug key, tags must not.
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        working-directory: app/android
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            if [ "$IS_TAG" = true ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is not set: run tools/create-android-release-key.sh once"
+              exit 1
+            fi
+            echo "::warning::No release key: this APK is signed with a throwaway debug key"
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+          {
+            echo "storeFile=release.keystore"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
+          } > key.properties
       - name: Build release APK (all ABIs)
         working-directory: app
         run: |
           flutter build apk --release
           mv build/app/outputs/flutter-apk/app-release.apk build/CryptDrive-android.apk
+      - name: Check the APK's signing certificate
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          actual="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/CryptDrive-android.apk \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          echo "Signing certificate SHA-256: $actual"
+          if [ "$IS_TAG" = true ] && [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Expected the release certificate ${EXPECTED_CERT_SHA256:-(ANDROID_CERT_SHA256 unset)}"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cryptdrive-android-apk
