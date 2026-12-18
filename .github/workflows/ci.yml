@@ -104,6 +104,23 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null
           sdkmanager --install "platform-tools" "platforms;android-36" "platforms/android-37.0" "build-tools;36.0.0" "ndk;${NDK_VERSION}"
+      - name: Resolve Maven Central through Google's mirror
+        # Maven Central rate-limits shared runner IPs (HTTP 429). Gradle 9.8+ reads the mirror from settings.xml.
+        run: |
+          gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p ~/.m2 "$gradle_home"
+          cat > ~/.m2/settings.xml <<'XML'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <mirrorOf>central</mirrorOf>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
+          echo 'org.gradle.mirror.maven.settings=true' >> "$gradle_home/gradle.properties"
       - name: Build libcryptdrive.so for every ABI
         run: mise run native:android
       - name: Build release APK (all ABIs)
@@ -143,6 +160,23 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null
           sdkmanager --install "platform-tools" "platforms;android-36" "platforms/android-37.0" "build-tools;36.0.0" "ndk;${NDK_VERSION}" "emulator" "system-images;android-30;default;x86_64"
+      - name: Resolve Maven Central through Google's mirror
+        # Maven Central rate-limits shared runner IPs (HTTP 429). Gradle 9.8+ reads the mirror from settings.xml.
+        run: |
+          gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p ~/.m2 "$gradle_home"
+          cat > ~/.m2/settings.xml <<'XML'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <mirrorOf>central</mirrorOf>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
+          echo 'org.gradle.mirror.maven.settings=true' >> "$gradle_home/gradle.properties"
       - name: Build libcryptdrive.so (x86_64 emulator ABI)
         run: native/build.sh android x86_64
       - name: Run the app flow integration test on an emulator
