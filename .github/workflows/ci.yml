@@ -147,6 +147,18 @@ jobs:
         run: native/build.sh android x86_64
       - name: Run the app flow integration test on an emulator
         run: tools/android-integration-test.sh integration_test/app_flow_test.dart
+      - name: Show the app's full log and screen after a failed app flow
+        if: failure()
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb logcat -d -s flutter:V AndroidRuntime:E ActivityManager:I ActivityTaskManager:I | tail -n 1500
+          adb exec-out screencap -p > emulator-screen.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: android-emulator-screen
+          path: emulator-screen.png
+          if-no-files-found: ignore
 
   web:
     name: Web app and container image (tier 1)
