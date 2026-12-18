@@ -108,7 +108,8 @@ jobs:
         # Maven Central rate-limits shared runner IPs (HTTP 429). Gradle 9.8+ reads the mirror from settings.xml.
         run: |
           gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
-          mkdir -p ~/.m2 "$gradle_home"
+          mkdir -p ~/.m2 "$gradle_home/init.d"
+          cp .github/gradle/maven-central-mirror.init.gradle.kts "$gradle_home/init.d/"
           cat > ~/.m2/settings.xml <<'XML'
           <settings>
             <mirrors>
@@ -201,7 +202,8 @@ jobs:
         # Maven Central rate-limits shared runner IPs (HTTP 429). Gradle 9.8+ reads the mirror from settings.xml.
         run: |
           gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
-          mkdir -p ~/.m2 "$gradle_home"
+          mkdir -p ~/.m2 "$gradle_home/init.d"
+          cp .github/gradle/maven-central-mirror.init.gradle.kts "$gradle_home/init.d/"
           cat > ~/.m2/settings.xml <<'XML'
           <settings>
             <mirrors>
@@ -220,10 +222,16 @@ jobs:
         run: tools/android-integration-test.sh integration_test/app_flow_test.dart
       - name: Show the app's full log and screen after a failed app flow
         if: failure()
+        timeout-minutes: 3
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          adb logcat -d -s flutter:V AndroidRuntime:E ActivityManager:I ActivityTaskManager:I | tail -n 1500
-          adb exec-out screencap -p > emulator-screen.png
+          # A failed build never boots the emulator, and adb would wait for a device forever.
+          if [ "$(timeout 10 adb get-state 2>/dev/null)" != device ]; then
+            echo "No emulator running: the failure happened before the test started."
+            exit 0
+          fi
+          timeout 60 adb logcat -d -s flutter:V AndroidRuntime:E ActivityManager:I ActivityTaskManager:I | tail -n 1500
+          timeout 60 adb exec-out screencap -p > emulator-screen.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
