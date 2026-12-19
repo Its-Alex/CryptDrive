@@ -21,7 +21,7 @@ cd "$repo/app"
 flutter build apk --debug --target-platform "$abi_platform" -t "$test_file"
 
 if ! adb get-state >/dev/null 2>&1; then
-	if ! avdmanager list avd -c | grep -qx "$avd"; then
+	if ! grep -qx "$avd" < <(avdmanager list avd -c); then
 		echo no | avdmanager create avd -n "$avd" -p "$ANDROID_AVD_HOME/$avd.avd" -k "system-images;android-30;default;x86_64" -d pixel_4 --force
 		config="$ANDROID_AVD_HOME/$avd.avd/config.ini"
 		sed -i 's/^hw.ramSize=.*/hw.ramSize=1024/; s/^hw.lcd.width=.*/hw.lcd.width=720/; s/^hw.lcd.height=.*/hw.lcd.height=1280/; s/^hw.lcd.density=.*/hw.lcd.density=320/' "$config"
