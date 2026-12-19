@@ -14,7 +14,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/cryptdrive-appimage.XXXXXX")"
 trap 'rm -r "$work"' EXIT
 appdir="$work/CryptDrive.AppDir"
 mkdir -p "$appdir/usr"
-cp -r "$bundle" "$appdir/usr/bin"
+cp -R "$bundle" "$appdir/usr/bin"
 
 cat >"$appdir/cryptdrive.desktop" <<'DESKTOP'
 [Desktop Entry]

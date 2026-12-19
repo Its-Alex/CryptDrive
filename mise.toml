@@ -13,6 +13,9 @@ ninja = "1.13.2"
 "conda:clang" = { version = "23.1.4", os = ["linux"] }
 rclone = "1.76.1"
 node = "24.22.2"
+shellcheck = "0.12.0"
+actionlint = "1.7.12"
+zizmor = "1.33.1"
 
 [env]
 _.path = ["{{config_root}}/tools/bin"]
@@ -52,6 +55,33 @@ run = "native/build.sh web"
 description = "Round-trip through cryptdrive.wasm under Node (needs native:web)"
 depends = ["native:web"]
 run = "node native/wasm/smoke_test.mjs app/web/cryptdrive"
+
+[tasks.lint]
+description = "Every linter CI runs"
+depends = ["lint:go", "lint:dart", "lint:scripts"]
+
+[tasks."lint:go"]
+description = "gofmt and go vet on the native bridge"
+dir = "native"
+run = ['test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }', "go vet ./..."]
+
+[tasks."lint:dart"]
+description = "dart format and flutter analyze on the app and the FFI package"
+dir = "app"
+run = [
+  "flutter pub get",
+  "dart format --set-exit-if-changed lib test integration_test test_driver packages/cryptdrive_native/lib packages/cryptdrive_native/test",
+  "flutter analyze",
+  "cd packages/cryptdrive_native && flutter analyze",
+]
+
+[tasks."lint:scripts"]
+description = "shellcheck on the scripts, actionlint and zizmor on the workflows"
+run = [
+  "shellcheck native/build.sh tools/*.sh tools/bin/clang tools/bin/clang++",
+  "actionlint",
+  "zizmor --offline .github/workflows",
+]
 
 [tasks.licenses]
 description = "Regenerate app/assets/licenses/go.txt from the Go modules"

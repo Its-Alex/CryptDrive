@@ -19,7 +19,7 @@ sed "s#$phone_files/cross-device#$work/cross-device#g" "$work/cross-device/expor
 
 echo "Storage as Google Drive would see it:"
 (cd "$work/cross-device/drive" && find . -type f)
-if find "$work/cross-device/drive" | grep -q IMG_0001; then
+if grep -q IMG_0001 < <(find "$work/cross-device/drive"); then
 	echo "plaintext file name found in storage" >&2
 	exit 1
 fi

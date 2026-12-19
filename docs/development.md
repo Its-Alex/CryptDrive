@@ -38,6 +38,7 @@ They are plain `go build -buildmode=c-shared` commands; see
 
 | Command | What it covers |
 |---------|----------------|
+| `mise run lint` | Every linter the Lint workflow runs: `gofmt`, `go vet`, `dart format`, `flutter analyze`, `shellcheck`, `actionlint`, `zizmor` |
 | `mise run test:native` | Go: encrypted round-trip over a local remote, config encryption on disk, wrong password, import/export (plain and encrypted `rclone.conf`), in-process OAuth up to Google's consent redirect, job shutdown |
 | `mise run test:app` | Dart: FFI wrapper unit tests, and the core round-trip (encrypt → upload → list → download → decrypt, CRUD, preview, config export) against a local crypt remote, including the **rclone CLI** reading and writing the same vault |
 | `tools/linux-headless.sh flutter test integration_test/app_flow_test.dart -d linux` (in `app/`) | The app's UI flow on the Linux desktop with a real Secret Service, without a display |
