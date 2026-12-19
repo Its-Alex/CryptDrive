@@ -11,6 +11,8 @@ open them. Google only ever stores ciphertext.
   mirror, no FUSE mount.
 - **Your own Google OAuth client.** Your Drive is never shared with anyone else's app.
 
+See the [full feature list](#features).
+
 ## Supported platforms
 
 | Platform | Status | Download |
@@ -71,6 +73,71 @@ Now open the file in CryptDrive: it is decrypted on your device, on demand.
 - **Publish a release**: see [Releases](#releases).
 
 ## Reference
+
+### Features
+
+**Storage and vaults**
+
+- Google Drive through the Drive API, with your own OAuth client.
+- *Local folder* storage instead of Drive (web: *This tab only*, kept in memory until the tab reloads).
+- Create a vault in any folder, or open an existing rclone crypt vault, with an optional salt (`password2`).
+- File names and folder names are encrypted (rclone crypt `standard` name encryption).
+- Import an `rclone.conf`, plain or encrypted with a config password, during setup or from Settings.
+- Export the vault's `rclone.conf` to open it with the rclone CLI, RSAF or Round Sync.
+
+**Sign-in**
+
+- *Sign in with Google* in the browser (desktop and Android: rclone's local redirect; web: popup with PKCE).
+- Or paste the token printed by `rclone authorize` on another computer.
+- Change the OAuth client later from Settings.
+
+**Browsing**
+
+- Breadcrumbs, folders first, then names in alphabetical order.
+- Search by name across the whole vault.
+- Decrypted image thumbnails (up to 2 MiB, kept in memory only).
+- *Recent* tab: the last 50 files opened or uploaded on this device.
+- Properties of a file or folder.
+- Light and dark theme, following the system. Bottom bar on phones, side rail on wide screens.
+
+**Adding files**
+
+- Upload one or more files from the file picker.
+- Drag and drop files and whole folders onto the list (desktop and web), keeping the folder tree.
+- Android: share files to CryptDrive from any app.
+- New folder.
+- Inline progress on each row while files are encrypted and uploaded.
+
+**Using files**
+
+- Open with the system's app (desktop and Android). Web: images, video, audio, PDF and plain text open in a new tab, other types download.
+- Preview text, JSON and images (up to 2 MiB) without leaving the app.
+- Share through the system share sheet (Android, Windows, macOS).
+- Save a decrypted copy of a file.
+- Download a whole folder: as a folder tree (desktop) or as one zip (Android).
+- Decrypted copies handed to other apps are wiped on start and on exit.
+
+**Organising**
+
+- Rename, move, copy, cut and paste files and folders.
+- Undo and redo moves and copies.
+- Delete, with a confirmation.
+- Select several items: click the icon, Ctrl/⌘-click, Shift-click a range, long-press and drag on touch. Then move, delete, share or save them all at once.
+- Swipe actions on rows: pick the left and right action in Settings (delete, rename, move, share, save a decrypted copy, preview, or none).
+
+**Keyboard**
+
+- Google Drive's keyboard shortcuts: open, rename, move, copy, cut, paste, delete, undo and redo, preview, select, navigate, search, refresh, new folder, upload and more.
+- Type the first letters of a name to jump to it.
+- `Ctrl`/`⌘`+`/` lists every shortcut.
+
+**Security and privacy**
+
+- Encryption and decryption run on your device, in browsers too (WebAssembly in a Web Worker).
+- The app's rclone configuration (Drive token, vault password) is encrypted with a random key kept in the system keystore. On the web, it is encrypted with a password you type, asked once per tab.
+- Web: *Lock* asks for that password again; *Forget this browser* erases everything the browser kept.
+- No telemetry and no server of its own: the app talks to Google directly.
+- Android: excluded from device backups.
 
 ### Releases
 
