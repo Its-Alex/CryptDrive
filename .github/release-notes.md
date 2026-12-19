@@ -1,4 +1,4 @@
-Pre-release: everything except live Google sign-in is tested (see [docs/manual-verification.md](https://github.com/Its-Alex/CryptDrive/blob/main/docs/manual-verification.md)). The vault format is plain [rclone crypt](https://rclone.org/crypt/).
+Supported platforms: Linux, Windows (experimental), Android and the web. Everything except live Google sign-in is tested (see [docs/manual-verification.md](https://github.com/Its-Alex/CryptDrive/blob/main/docs/manual-verification.md)). The vault format is plain [rclone crypt](https://rclone.org/crypt/).
 
 | File | Platform | Notes |
 |------|----------|-------|
