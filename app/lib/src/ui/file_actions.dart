@@ -24,15 +24,10 @@ enum EntryAction { open, preview, share, saveCopy, downloadFolder, rename, move,
 
 bool get canShareFiles =>
     !kIsWeb &&
-    const {
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-      TargetPlatform.windows,
-    }.contains(defaultTargetPlatform);
+    const {TargetPlatform.android, TargetPlatform.macOS, TargetPlatform.windows}.contains(defaultTargetPlatform);
 
 /// The browser can neither pick a folder nor stream a file to disk, so a whole
-/// folder would have to fit in the tab's memory. iOS is untested (tier 3).
+/// folder would have to fit in the tab's memory.
 bool get canDownloadFolders =>
     !kIsWeb &&
     const {

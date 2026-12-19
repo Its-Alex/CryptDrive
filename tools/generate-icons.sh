@@ -43,14 +43,6 @@ cat >"$android/values/ic_launcher_background.xml" <<XML
 </resources>
 XML
 
-# iOS rejects an app icon with an alpha channel and rounds the corners itself.
-ios="$app/ios/Runner/Assets.xcassets/AppIcon.appiconset"
-for file in "$ios"/Icon-App-*.png; do
-	[[ "$(basename "$file")" =~ ^Icon-App-([0-9.]+)x[0-9.]+@([0-9])x\.png$ ]]
-	pixels="$(awk "BEGIN { print ${BASH_REMATCH[1]} * ${BASH_REMATCH[2]} }")"
-	magick "$square" -filter Lanczos -resize "${pixels}x${pixels}" -alpha off -strip "$file"
-done
-
 # macOS draws the icon as given: the tile keeps the margin of Apple's icon grid (824 of 1024).
 macos="$app/macos/Runner/Assets.xcassets/AppIcon.appiconset"
 for size in 16 32 64 128 256 512 1024; do

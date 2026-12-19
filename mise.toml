@@ -33,10 +33,6 @@ run = "native/build.sh windows-x64"
 description = "Build universal libcryptdrive.dylib (run on macOS)"
 run = "native/build.sh macos"
 
-[tasks."native:ios"]
-description = "Build libcryptdrive.a for iOS devices (run on macOS)"
-run = "native/build.sh ios"
-
 [tasks."test:native"]
 description = "Go tests of the native bridge, including the encrypted round-trip"
 dir = "native"

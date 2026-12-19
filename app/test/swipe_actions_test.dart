@@ -30,7 +30,7 @@ void main() {
 
   test('Android deletes with a right swipe, away from the back gesture; elsewhere a left swipe deletes', () {
     expect(SwipeActions.defaultFor(TargetPlatform.android), _deleteRight);
-    for (final platform in [TargetPlatform.iOS, TargetPlatform.linux, TargetPlatform.macOS, TargetPlatform.windows]) {
+    for (final platform in [TargetPlatform.linux, TargetPlatform.macOS, TargetPlatform.windows]) {
       expect(SwipeActions.defaultFor(platform), _deleteLeft, reason: '$platform');
     }
   });
