@@ -952,8 +952,7 @@ class _FilesTabState extends ConsumerState<FilesTab> implements DriveActionSink 
 
   List<VaultEntry> get _selectedEntries => _selection.values.toList();
 
-  bool get _onPhone =>
-      !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+  bool get _onPhone => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   bool get _selectionHasOnlyFiles => _selection.values.every((entry) => !entry.isDir);
 

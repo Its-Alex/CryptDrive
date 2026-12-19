@@ -5,4 +5,3 @@ linux/lib/
 windows/lib/
 android/src/main/jniLibs/
 macos/Libraries/
-ios/Libraries/

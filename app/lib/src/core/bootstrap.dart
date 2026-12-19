@@ -146,7 +146,7 @@ Future<AppEnvironment> bootstrap({
   try {
     password = await secrets.readConfigPassword();
     clock.mark('config password read from the system keystore');
-    // iOS keeps Keychain items across reinstalls: a stored password with no config is reused, not an error.
+    // A stored password with no config (app data cleared, keystore kept) is reused, not an error.
     if (password == null) {
       if (await configFile.exists()) {
         throw BootstrapException(BootstrapIssue.configLocked, 'The config password is missing from the keystore.');

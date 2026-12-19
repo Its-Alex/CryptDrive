@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds libcryptdrive for one target and drops it where the cryptdrive_native plugin bundles it.
-# Usage: native/build.sh linux-x64|linux-arm64|windows-x64|android [abi...]|macos|ios|web
+# Usage: native/build.sh linux-x64|linux-arm64|windows-x64|android [abi...]|macos|web
 set -euo pipefail
 
 native_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -88,10 +88,6 @@ macos)
 	mkdir -p "$plugin_dir/macos/Libraries"
 	lipo -create "$work/arm64.dylib" "$work/amd64.dylib" -output "$plugin_dir/macos/Libraries/libcryptdrive.dylib"
 	install_name_tool -id "@rpath/libcryptdrive.dylib" "$plugin_dir/macos/Libraries/libcryptdrive.dylib"
-	;;
-ios)
-	# Device only: a single static library cannot hold both device and simulator arm64 slices.
-	build_apple ios arm64 iphoneos -miphoneos-version-min=15.0 c-archive "$plugin_dir/ios/Libraries/libcryptdrive.a"
 	;;
 web)
 	web_dir="$native_dir/../app/web/cryptdrive"

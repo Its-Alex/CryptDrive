@@ -29,10 +29,9 @@ The native library exposes the same C symbols on every platform:
 | `mise run native:android` (or `native/build.sh android x86_64`) | `android/src/main/jniLibs/<abi>/libcryptdrive.so` | Linux/macOS with the NDK |
 | `native/build.sh windows-x64` | `windows/lib/cryptdrive.dll` | Windows with MinGW gcc |
 | `mise run native:macos` | `macos/Libraries/libcryptdrive.dylib` (universal) | macOS |
-| `mise run native:ios` | `ios/Libraries/libcryptdrive.a` (c-archive) | macOS |
 | `mise run native:web` | `app/web/cryptdrive/cryptdrive.wasm` + `wasm_exec.js` (GOOS=js) | anywhere |
 
-They are plain `go build -buildmode=c-shared` / `c-archive` commands; see
+They are plain `go build -buildmode=c-shared` commands; see
 [`native/build.sh`](../native/build.sh).
 
 ## Tests
@@ -67,7 +66,7 @@ cd app && flutter build linux --release --dart-define=CRYPTDRIVE_PERF_LOG=true
 
 The icon of every platform is generated from two masters in `tools/icon`:
 `rounded.png` (the tile on a transparent canvas) and `square.png` (the same
-artwork edge to edge, for Android's adaptive icon, iOS and the maskable web
+artwork edge to edge, for Android's adaptive icon and the maskable web
 icons, which cut their own shape). After changing a master:
 
 ```sh
@@ -82,8 +81,7 @@ mise run icons   # needs ImageMagick 7
 | APK | `cd app && flutter build apk --release` |
 | Web | `cd app && flutter build web --release --no-web-resources-cdn`, then `docker build -f deploy/web/Dockerfile --build-context site=app/build/web deploy/web` (local runs must stay on `http://localhost:8080`, see [web.md](web.md#local-development)) |
 | Windows installer | `cd app && flutter build windows --release`, then `iscc /DAppVersion=<version> tools\windows-installer.iss` ([Inno Setup](https://jrsoftware.org/isinfo.php) 6, on Windows) |
-| dmg | `cd app && flutter build macos --release && hdiutil create …` (see CI) |
-| iOS | `cd app && flutter build ios --release --no-codesign` |
+| macOS app | `cd app && flutter build macos --release` (on macOS; not built in CI, untested) |
 
-CI (`.github/workflows/ci.yml`) builds all of these; Windows, macOS and iOS
-jobs are experimental and never block.
+CI (`.github/workflows/ci.yml`) builds the AppImage, the APK, the web app and
+the Windows installer; the Windows job is experimental and never blocks.

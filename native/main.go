@@ -1,5 +1,5 @@
 // Command cryptdrive builds CryptDrive's native library: the same C API on
-// every platform, as a c-shared library or (iOS) a c-archive.
+// every platform, as a c-shared library.
 package main
 
 /*
